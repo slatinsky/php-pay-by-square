@@ -5,6 +5,14 @@
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
+// invalid request: the error message as plain text with HTTP status 400 instead of the image
+function fail($message)
+{
+	http_response_code(400);
+	header('Content-Type: text/plain; charset=utf-8');
+	exit($message);
+}
+
 
 /***************************************************************************************
 *    Title: How do I remove accents from characters in a PHP string?
@@ -124,7 +132,7 @@ function remove_accents($string) {
 // reject arrays like ?price[]=1
 foreach ($_GET as $value)
 	if (!is_string($value))
-		die('parameters must not be arrays');
+		fail('parameters must not be arrays');
 
 
 // price in format with max 2 decimal places
@@ -132,8 +140,7 @@ foreach ($_GET as $value)
 if (isset($_GET['price']))
 	$price = $_GET['price'];
 else
-	// fail
-	die('price is missing');
+	fail('price is missing');
 
 // payment note
 // Accents like č, š, ž, etc. are stripped
@@ -149,8 +156,7 @@ else
 if (isset($_GET['iban']))
 	$iban = $_GET['iban'];
 else
-	// fail
-	die('iban is missing');
+	fail('iban is missing');
 
 // bank identifier code (BIC / swift)
 // optional according to PAY by square specifications 1.2.0
@@ -166,8 +172,7 @@ else
 if (isset($_GET['recipient']) && $_GET['recipient'] !== '')
 	$recipient = $_GET['recipient'];
 else
-	// fail
-	die('recipient is missing');
+	fail('recipient is missing');
 
 // todays date in format yyyymmdd
 // example 20170101
@@ -249,7 +254,7 @@ $rules = array(
 );
 foreach ($rules as $rule)
 	if (!preg_match($rule[1], $rule[0]))
-		die($rule[2]);
+		fail($rule[2]);
 
 
 

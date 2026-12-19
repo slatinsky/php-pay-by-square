@@ -214,8 +214,9 @@ class QrTestCase(unittest.TestCase):
 class ErrorTestCase(QrTestCase):
     def assertError(self, params, message):
         status, headers, body = get("/qr.php", params)
-        self.assertEqual(status, 200)
-        self.assertNotEqual(headers.get_content_type(), "image/png")
+        self.assertEqual(status, 400)
+        self.assertEqual(headers.get_content_type(), "text/plain")
+        self.assertEqual(headers.get_content_charset(), "utf-8")
         self.assertEqual(body.decode(), message)
 
 

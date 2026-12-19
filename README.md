@@ -65,7 +65,7 @@ HTML:
 | pixelsize     | Veľkosť obrázka                       | 1                        | Číslo v rozsahu 1-50     |
 | pixelpadding  | Odsadenie obrázka                     | 0                        | Číslo v rozsahu 0-50     |
 
-Obmedzenia vychádzajú zo [špecifikácie PAY by square 1.2.0](https://www.sbaonline.sk/projekt/projekty-z-oblasti-platobnych-sluzieb/). Ak parameter chýba alebo obmedzenie nespĺňa, `qr.php` namiesto obrázka vráti textovú chybu, napr. `recipient is missing`.
+Obmedzenia vychádzajú zo [špecifikácie PAY by square 1.2.0](https://www.sbaonline.sk/projekt/projekty-z-oblasti-platobnych-sluzieb/). Ak parameter chýba alebo obmedzenie nespĺňa, `qr.php` namiesto obrázka vráti textovú chybu (HTTP 400, `text/plain`), napr. `recipient is missing`.
 
 Dátum splatnosti je automaticky nastavený na aktuálny deň.
 
