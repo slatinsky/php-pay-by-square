@@ -371,8 +371,8 @@ class PayloadTest(QrTestCase):
         self.assertGreater(self.fetch_modules(params).width, self.fetch_modules(REQUIRED).width)
 
     def test_repeated_request_returns_same_image(self):
-        # the second request reads phpqrcode masks cached by the first one
-        params = {**REQUIRED, "note": "cache test"}
+        # the same parameters always give the same image (mask selection is not random)
+        params = {**REQUIRED, "note": "repeat test"}
         self.assertEqual(self.fetch_png(params)[0], self.fetch_png(params)[0])
 
 

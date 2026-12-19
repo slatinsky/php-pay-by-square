@@ -7,14 +7,13 @@
 
     // Check if running in Docker container
     $isDocker = file_exists('/.dockerenv') || (getenv('container') !== false);
-    define('QR_CACHEABLE', true);                                                          // use cache - more disk reads but less CPU power, masks and format templates are stored there
+    define('QR_CACHEABLE', false);                                                         // no cache: it saves only 1-2 ms per code and would need a writable directory
+    define('QR_CACHE_DIR', false);                                                         // unused without cache, but the library still references it
 
     if ($isDocker) {
         define('QR_LOG_DIR', "/var/log/phpqrcode/");
-        define('QR_CACHE_DIR', '/tmp/phpqrcode/cache/');
     } else {
         define('QR_LOG_DIR', dirname(__FILE__).DIRECTORY_SEPARATOR);                                // default error logs dir
-        define('QR_CACHE_DIR', dirname(__FILE__).DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR);  // used when QR_CACHEABLE === true
     }
 
     define('QR_FIND_BEST_MASK', true);                                                          // if true, estimates best mask (spec. default, but extremally slow; set to false to significant performance boost but (propably) worst quality code
