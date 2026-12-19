@@ -4,7 +4,7 @@
 # Builds the app from the repository Dockerfile, or set IMAGE to test an existing image.
 # Set PHP_VERSION to build with another PHP version, e.g. the oldest supported one:
 #   PHP_VERSION=8.3.38 tests/run.sh
-# Extra arguments are passed to unittest, e.g. tests/run.sh PayloadTest
+# Arguments select tests, e.g. tests/run.sh PayloadTest or tests/run.sh PayloadTest.test_header
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
