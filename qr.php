@@ -6,7 +6,7 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
 // invalid request: the error message as plain text with HTTP status 400 instead of the image
-function fail($message)
+function fail(string $message): never
 {
 	http_response_code(400);
 	header('Content-Type: text/plain; charset=utf-8');

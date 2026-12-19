@@ -1,4 +1,6 @@
-FROM php:8.3.38-apache
+# The oldest supported version is 8.3; the tests can run on it with PHP_VERSION=8.3.38 tests/run.sh
+ARG PHP_VERSION=8.5.14
+FROM php:${PHP_VERSION}-apache
 RUN apt-get update && apt-get install -y \
         libfreetype-dev \
         libjpeg62-turbo-dev \

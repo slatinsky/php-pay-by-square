@@ -14,7 +14,7 @@ Na výber sú dve možnosti inštalácie:
 - prekopírovanie na PHP hosting
 - alebo ako mikroslužba cez Docker
 
-Potrebné 64-bitové PHP a mať nainštalovaný modul `gd`. Testované s PHP 8 na Webhostingu Websupport.sk.
+Potrebné 64-bitové PHP 8.3 alebo novšie a mať nainštalovaný modul `gd`.
 
 ### Inštalácia na PHP hostingu
 

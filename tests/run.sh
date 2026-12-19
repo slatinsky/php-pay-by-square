@@ -2,15 +2,17 @@
 # Starts the app in Docker and runs tests/test_qr.py against it.
 # Also fails if PHP logged any error, warning or deprecation meanwhile.
 # Builds the app from the repository Dockerfile, or set IMAGE to test an existing image.
+# Set PHP_VERSION to build with another PHP version, e.g. the oldest supported one:
+#   PHP_VERSION=8.3.38 tests/run.sh
 # Extra arguments are passed to unittest, e.g. tests/run.sh PayloadTest
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 name=square-test-$$
-image=${IMAGE:-square-test}
+image=${IMAGE:-square-test${PHP_VERSION:+-$PHP_VERSION}}
 
 if [ -z "${IMAGE:-}" ]; then
-    docker build -t "$image" .
+    docker build ${PHP_VERSION:+--build-arg PHP_VERSION="$PHP_VERSION"} -t "$image" .
 fi
 docker build -q -t square-test-runner tests >/dev/null
 
