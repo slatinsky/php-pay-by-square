@@ -505,7 +505,7 @@ class LzmaTest(unittest.TestCase):
                 self.assertEqual(self.compress(data)[:1], b"\x00")
 
     def test_size_is_close_to_liblzma(self):
-        # matches are found greedily, so the output is a bit larger than from xz (liblzma, optimal parsing)
+        # with optimal parsing like xz (liblzma) the output is about as small, greedy matching was 2.3 % larger
         rnd = random.Random(3)
         ours = theirs = 0
         for i in range(200):
@@ -513,10 +513,10 @@ class LzmaTest(unittest.TestCase):
             compressed = len(self.compress(data))
             reference = len(lzma.compress(data, format=lzma.FORMAT_RAW, filters=LZMA_FILTERS))
             with self.subTest(i=i):
-                self.assertLessEqual(compressed, math.ceil(reference * 1.10))
+                self.assertLessEqual(compressed, math.ceil(reference * 1.03))
             ours += compressed
             theirs += reference
-        self.assertLessEqual(ours, theirs * 1.05)
+        self.assertLessEqual(ours, theirs * 1.005)
 
 
 class StaticFilesTest(unittest.TestCase):
