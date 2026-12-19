@@ -14,7 +14,7 @@ Na výber sú dve možnosti inštalácie:
 - prekopírovanie na PHP hosting
 - alebo ako mikroslužba cez Docker
 
-Bez použitia dockera php skript funguje len na linuxových serveroch, pretože volá `/usr/bin/xz`. Taktiež PHP musí mať nainštalovaný modul `gd`. Testované s PHP 8 na Webhostingu Websupport.sk.
+Potrebné 64-bitové PHP a mať nainštalovaný modul `gd`. Testované s PHP 8 na Webhostingu Websupport.sk.
 
 ### Inštalácia na PHP hostingu
 

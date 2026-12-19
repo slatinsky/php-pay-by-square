@@ -22,6 +22,8 @@ trap cleanup EXIT
 
 docker network create "$name" >/dev/null
 docker run -d --name "$name" --network "$name" "$image" >/dev/null
+# test-only endpoint for LzmaTest, it exists in this container only
+docker cp -q tests/lzma_compress.php "$name":/var/www/html/test-lzma-compress.php
 echo "Testing $image with PHP $(docker exec "$name" php -r 'echo PHP_VERSION;')"
 docker run --rm --network "$name" -e BASE_URL="http://$name" square-test-runner "$@"
 

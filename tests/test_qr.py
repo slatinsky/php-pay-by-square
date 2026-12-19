@@ -7,7 +7,9 @@ https://www.sbaonline.sk/projekt/projekty-z-oblasti-platobnych-sluzieb/
 
 import io
 import lzma
+import math
 import os
+import random
 import struct
 import subprocess
 import tempfile
@@ -36,6 +38,9 @@ REQUIRED = {
 }
 
 QR_PNG_MAXIMUM_SIZE = 1024  # phpqrcode/qrconfig.php
+
+# spec 3.11
+LZMA_FILTERS = [{"id": lzma.FILTER_LZMA1, "lc": 3, "lp": 0, "pb": 2, "dict_size": 128 * 1024}]
 
 # spec 3.13, table 9
 BASE32HEX = "0123456789ABCDEFGHIJKLMNOPQRSTUV"
@@ -92,17 +97,24 @@ def read_qr(modules):
     return result.stdout.rstrip("\n")
 
 
+def lzma_decompress(data):
+    """Decompress a raw LZMA1 stream with liblzma. It must end with an end marker and nothing after it."""
+    decompressor = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=LZMA_FILTERS)
+    result = decompressor.decompress(data)
+    if not decompressor.eof:
+        raise ValueError("LZMA stream has no end marker")
+    if decompressor.unused_data:
+        raise ValueError(f"{len(decompressor.unused_data)} bytes after the LZMA end marker")
+    return result
+
+
 def decode_bysquare(text):
     """Reverse spec sections 3.10-3.13. Return (header, field sequence)."""
     bits = "".join(f"{BASE32HEX.index(char):05b}" for char in text)
     bits = bits[: len(bits) - len(bits) % 8]
     data = int(bits, 2).to_bytes(len(bits) // 8, "big")
     header, (size,), compressed = data[:2], struct.unpack("<H", data[2:4]), data[4:]
-    decompressed = lzma.decompress(
-        compressed,
-        format=lzma.FORMAT_RAW,
-        filters=[{"id": lzma.FILTER_LZMA1, "lc": 3, "lp": 0, "pb": 2, "dict_size": 128 * 1024}],
-    )
+    decompressed = lzma_decompress(compressed)
     if len(decompressed) != size:
         raise ValueError(f"length in header is {size}, decompressed {len(decompressed)} bytes")
     (crc,), sequence = struct.unpack("<I", decompressed[:4]), decompressed[4:]
@@ -408,6 +420,103 @@ class ImageTest(QrTestCase):
         ]:
             with self.subTest(**given):
                 self.assertEqual(self.fetch_png({**REQUIRED, **given})[0], self.fetch_png({**REQUIRED, **same_as})[0])
+
+
+LZMA_ENDPOINT = "/test-lzma-compress.php"  # tests/lzma_compress.php, copied into the test container by run.sh
+
+
+def random_pay_sequence(rnd):
+    """CRC32 and field sequence as qr.php compresses them (spec 3.8, 3.10), with random values."""
+    words = ("faktura platba za sluzby web hosting domena oktober november december clenske prispevok "
+             "skolne obed kruzok najom energie dakujem objednavka cislo zaloha doplatok").split()
+    note = " ".join(rnd.choice(words) for _ in range(rnd.randint(0, 12)))[:140]
+    recipient = rnd.choice(["Jozko Mrkvicka", "Peter Novak s.r.o.", "Obecny urad Horna Dolna",
+                            "Jožko Mrkvička, s.r.o.", "Stavebné bytové družstvo Košice"])
+    fields = [
+        "", "1", "1", f"{rnd.randint(0, 99999)}.{rnd.randint(0, 99):02d}", "EUR", "20261219",
+        str(rnd.randint(0, 10**10 - 1)), rnd.choice(["", "0308"]), "", "", note, "1",
+        "SK" + "".join(rnd.choice("0123456789") for _ in range(22)), rnd.choice(["", "TATRSKBX", "SUBASKBX"]),
+        "0", "0", recipient,
+    ]
+    sequence = "\t".join(fields).encode()
+    return struct.pack("<I", zlib.crc32(sequence)) + sequence
+
+
+def lzma_cases():
+    rnd = random.Random(1)
+    block = rnd.randbytes(30000)
+    return {
+        "empty": b"",
+        "one byte": b"a",
+        "PAY by square sequence": random_pay_sequence(rnd),
+        "UTF-8 text": ("Jožko Mrkvička, Košice – platba za služby 2026/10 ľščťžýáíéúäňôŕĺď" * 3).encode(),
+        "zeros": bytes(1000),
+        "all byte values": bytes(range(256)) * 2,
+        "matches longer than 273 bytes": b"ab" * 1000,
+        "short repeats": b"abcabdabeabfabcabdabe" * 20,
+        "random bytes": rnd.randbytes(5000),
+        "random small alphabet": bytes(97 + byte % 4 for byte in rnd.randbytes(20000)),
+        # distances above 32 KiB use direct bits and the align coder
+        "distant repeat": block + rnd.randbytes(5000) + block,
+        # the 2-byte length in the header limits PAY by square data to 65535 bytes (spec 3.11)
+        "largest input": bytes(0 if byte < 64 else byte for byte in rnd.randbytes(65535)),
+    }
+
+
+class LzmaTest(unittest.TestCase):
+    """lzma.php decompressed by liblzma, an independent implementation, also with inputs qr.php cannot produce."""
+
+    @classmethod
+    def setUpClass(cls):
+        status, _, _ = get(LZMA_ENDPOINT)
+        if status != 200:
+            raise unittest.SkipTest(f"{LZMA_ENDPOINT} exists only in containers started by tests/run.sh")
+
+    def compress(self, data):
+        request = urllib.request.Request(
+            BASE_URL + LZMA_ENDPOINT, data=data, headers={"Content-Type": "application/octet-stream"}
+        )
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.read()
+
+    def test_round_trip(self):
+        for name, data in lzma_cases().items():
+            with self.subTest(name):
+                self.assertEqual(lzma_decompress(self.compress(data)), data)
+
+    def test_random_inputs_round_trip(self):
+        rnd = random.Random(2)
+        words = [rnd.randbytes(rnd.randint(1, 8)) for _ in range(20)]
+        for i in range(300):
+            length = rnd.choice([rnd.randint(0, 20), rnd.randint(0, 600), rnd.randint(0, 3000)])
+            data = [
+                lambda: rnd.randbytes(length),
+                lambda: bytes(rnd.choice(b"ab\x00\xff") for _ in range(length)),
+                lambda: b"".join(rnd.choice(words) for _ in range(length // 4)),
+                lambda: random_pay_sequence(rnd),
+            ][i % 4]()
+            with self.subTest(i=i, length=len(data)):
+                self.assertEqual(lzma_decompress(self.compress(data)), data)
+
+    def test_starts_with_zero_byte(self):
+        # the range coder's first byte is always 0, LZMA SDK decoders reject anything else
+        for name, data in lzma_cases().items():
+            with self.subTest(name):
+                self.assertEqual(self.compress(data)[:1], b"\x00")
+
+    def test_size_is_close_to_liblzma(self):
+        # matches are found greedily, so the output is a bit larger than from xz (liblzma, optimal parsing)
+        rnd = random.Random(3)
+        ours = theirs = 0
+        for i in range(200):
+            data = random_pay_sequence(rnd)
+            compressed = len(self.compress(data))
+            reference = len(lzma.compress(data, format=lzma.FORMAT_RAW, filters=LZMA_FILTERS))
+            with self.subTest(i=i):
+                self.assertLessEqual(compressed, math.ceil(reference * 1.10))
+            ours += compressed
+            theirs += reference
+        self.assertLessEqual(ours, theirs * 1.05)
 
 
 class StaticFilesTest(unittest.TestCase):

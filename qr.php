@@ -283,12 +283,8 @@ $d = implode("\t", array(
 	)))
 ));
 $d = strrev(hash("crc32b", $d, TRUE)) . $d;
-$x = proc_open("/usr/bin/xz '--format=raw' '--lzma1=lc=3,lp=0,pb=2,dict=128KiB' '-c' '-'", [0 => ["pipe", "r"], 1 => ["pipe", "w"]], $p);
-fwrite($p[0], $d);
-fclose($p[0]);
-$o = stream_get_contents($p[1]);
-fclose($p[1]);
-proc_close($x);
+require __DIR__ . '/lzma.php';
+$o = lzma_compress($d);
 $d = bin2hex("\x00\x00" . pack("v", strlen($d)) . $o);
 $b = "";
 for ($i = 0;$i < strlen($d);$i++) {
