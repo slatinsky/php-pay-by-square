@@ -1,5 +1,10 @@
 <?php
 
+// PHP errors printed before the image would break the PNG, so log them instead of displaying them.
+// log_errors is off by default when the hosting has no php.ini.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 
 /***************************************************************************************
 *    Title: How do I remove accents from characters in a PHP string?
