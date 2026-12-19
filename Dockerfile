@@ -1,4 +1,4 @@
-FROM php:8.3.36-apache
+FROM php:8.3.38-apache
 RUN apt-get update && apt-get install -y \
         libfreetype-dev \
         libjpeg62-turbo-dev \
