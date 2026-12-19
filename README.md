@@ -58,7 +58,7 @@ HTML:
 | note          | Poznámka k platbe                     | pre jozka                | Max 140 znakov           |
 | recipient     | Názov príjemcu                        | jozko mrkvicka           | Povinný, max 70 znakov   |
 | iban          | Číslo účtu (IBAN)                     | SK7700000000000000000000 | Povinný, veľké písmená, bez medzier, max 34 znakov |
-| swift         | Bankový identifikačný kód (BIC/SWIFT) | CEKOSKBX                 | Povinný, veľké písmená, 8 alebo 11 znakov |
+| swift         | Bankový identifikačný kód (BIC/SWIFT) | CEKOSKBX                 | Veľké písmená, 8 alebo 11 znakov |
 | vs            | Variabilný symbol                     | 00000002                 | Len čísla, max 10 znakov |
 | ss            | Špecifický symbol                     | 2022                     | Len čísla, max 10 znakov |
 | cs            | Konštantný symbol                     | 0000                     | Len čísla, max 4 znaky   |

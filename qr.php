@@ -148,12 +148,12 @@ else
 	die('iban is missing');
 
 // bank identifier code (BIC / swift)
+// optional according to PAY by square specifications 1.2.0
 // example TATRSKBX
 if (isset($_GET['swift']))
 	$swift = $_GET['swift'];
 else
-	// fail
-	die('swift is missing');
+	$swift = '';
 
 // beneficiary name
 // required since PAY by square specifications 1.2.0
@@ -235,7 +235,7 @@ $rules = array(
 	// value, pattern, error message
 	array($price, '/^\d{1,12}(\.\d{1,2})?$/D', 'price must be a number with max 2 decimal places'),
 	array($iban, '/^[A-Z]{2}\d{2}[A-Z0-9]{1,30}$/D', 'iban must be max 34 uppercase letters and digits without spaces'),
-	array($swift, '/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/D', 'swift must be 8 or 11 uppercase letters and digits'),
+	array($swift, '/^([A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?)?$/D', 'swift must be 8 or 11 uppercase letters and digits'),
 	array($vs, '/^\d{0,10}$/D', 'vs must be max 10 digits'),
 	array($ks, '/^\d{0,4}$/D', 'cs must be max 4 digits'),
 	array($ss, '/^\d{0,10}$/D', 'ss must be max 10 digits'),

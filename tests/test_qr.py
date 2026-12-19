@@ -32,7 +32,6 @@ README_QUERY = (
 REQUIRED = {
     "price": "5.01",
     "iban": "SK7700000000000000000000",
-    "swift": "CEKOSKBX",
     "recipient": "Jozko Mrkvicka",
 }
 
@@ -151,7 +150,7 @@ def expected_payment(due_date, **fields):
         "SpecificSymbol": "",
         "OriginatorsReferenceInformation": "",
         "PaymentNote": "",
-        "BankAccounts": [{"IBAN": REQUIRED["iban"], "BIC": REQUIRED["swift"]}],
+        "BankAccounts": [{"IBAN": REQUIRED["iban"], "BIC": ""}],
         "BeneficiaryName": REQUIRED["recipient"],
         "BeneficiaryAddressLine1": "",
         "BeneficiaryAddressLine2": "",
@@ -221,6 +220,13 @@ class RequiredParametersTest(ErrorTestCase):
     def test_empty_recipient(self):
         # BeneficiaryName is required since spec 1.2.0
         self.assertError({**REQUIRED, "recipient": ""}, "recipient is missing")
+
+    def test_swift_is_optional(self):
+        # BIC has minOccurs="0" in the XSD, a missing value is encoded with 0 length (spec 3.8)
+        for params in [REQUIRED, {**REQUIRED, "swift": ""}]:
+            with self.subTest(swift=params.get("swift")):
+                _, document, today = self.fetch_document(params)
+                self.assertEqual(document["Payments"], [expected_payment(today)])
 
 
 class ValidationTest(ErrorTestCase):
@@ -301,6 +307,7 @@ class PayloadTest(QrTestCase):
             "InvoiceID": "",
             "Payments": [expected_payment(
                 today,
+                BankAccounts=[{"IBAN": REQUIRED["iban"], "BIC": "CEKOSKBX"}],
                 VariableSymbol="00000002",
                 ConstantSymbol="0000",
                 SpecificSymbol="2022",
